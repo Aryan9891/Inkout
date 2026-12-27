@@ -642,7 +642,7 @@ export default function RedactionDesk() {
                           style={{ left, top, width, height }}
                           className={`absolute focus-visible:outline-2 focus-visible:outline-[#c83e2b] ${
                             det.selected
-                              ? "bg-[#111111] ink-bar-roll"
+                              ? "bg-[#111111] ring-1 ring-[#faf9f5]/55 ink-bar-roll"
                               : "border-2 border-dashed border-[#c83e2b] bg-transparent"
                           } ${drawMode ? "pointer-events-none" : "cursor-pointer"}`}
                         />
@@ -661,7 +661,7 @@ export default function RedactionDesk() {
                           style={{ left, top, width, height }}
                           className={`absolute pointer-events-none ${
                             box.selected
-                              ? "bg-[#111111] ink-bar-roll"
+                              ? "bg-[#111111] ring-1 ring-[#faf9f5]/55 ink-bar-roll"
                               : "border-2 border-dashed border-[#555555]"
                           }`}
                         />
