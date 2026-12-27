@@ -11,6 +11,8 @@ import { createWorker, type Worker } from "tesseract.js";
 import { detectSensitiveText } from "@/lib/detectors";
 import {
   mapOcrLinesToDetections,
+  mergeMappedDetections,
+  scaleOcrLines,
   type MappedDetection,
   type OcrLine,
   type Rect,
@@ -18,6 +20,7 @@ import {
 import {
   exportFlattenedPng,
   prepareCanvasForOcr,
+  prepareHighContrastCanvasForOcr,
   verifyExportedPixels,
   type PixelVerificationResult,
 } from "@/lib/redaction";
@@ -133,19 +136,46 @@ export default function RedactionDesk() {
       setBreakResult(null);
       try {
         const worker = await getWorker();
-        setOcrStatus("Reading text in browser...");
-        const ocrInput = imgRef.current
+        setOcrStatus("Pass 1/2: Reading text in browser...");
+        const t0 = performance.now();
+        const ocrInput1 = imgRef.current
           ? prepareCanvasForOcr(imgRef.current).canvas
           : src;
-        const result = await worker.recognize(ocrInput, {}, { blocks: true });
-        const lines = extractLinesFromData(result.data);
-        const mapped = mapOcrLinesToDetections(lines, w, h);
-        setRawOcrText(mapped.fullText || result.data.text || "");
-        setDetections(mapped.detections);
+        const result1 = await worker.recognize(ocrInput1, {}, { blocks: true });
+        const t1 = performance.now();
+        const lines1 = extractLinesFromData(result1.data);
+        const mapped1 = mapOcrLinesToDetections(lines1, w, h);
+
+        let merged = mapped1.detections;
+        let text2 = "";
+        let pass2Ms = 0;
+
+        if (imgRef.current) {
+          setOcrStatus("Pass 2/2: High-contrast enlarged check...");
+          const t2Start = performance.now();
+          const ocrInput2 = prepareHighContrastCanvasForOcr(imgRef.current, 2);
+          const result2 = await worker.recognize(
+            ocrInput2,
+            {},
+            { blocks: true }
+          );
+          pass2Ms = Math.round(performance.now() - t2Start);
+          const lines2 = scaleOcrLines(extractLinesFromData(result2.data), 2);
+          const mapped2 = mapOcrLinesToDetections(lines2, w, h);
+          merged = mergeMappedDetections(mapped1.detections, mapped2.detections);
+          text2 = mapped2.fullText || result2.data.text || "";
+        }
+
+        const pass1Ms = Math.round(t1 - t0);
+        setRawOcrText(
+          `[Pass 1: ${pass1Ms}ms]\n${mapped1.fullText || result1.data.text || ""}` +
+            (text2 ? `\n\n[Pass 2 (2x high-contrast): +${pass2Ms}ms]\n${text2}` : "")
+        );
+        setDetections(merged);
         setOcrStatus(
-          mapped.detections.length > 0
-            ? `Found ${mapped.detections.length} item${mapped.detections.length === 1 ? "" : "s"}`
-            : "No matching patterns found (you can still draw boxes by hand)"
+          merged.length > 0
+            ? `Found ${merged.length} item${merged.length === 1 ? "" : "s"} (${pass1Ms}ms + ${pass2Ms}ms)`
+            : `No matching patterns found (${pass1Ms}ms + ${pass2Ms}ms)`
         );
       } catch (err) {
         setErrorMsg(

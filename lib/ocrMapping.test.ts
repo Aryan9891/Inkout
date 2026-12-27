@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { mapOcrLinesToDetections, padBox } from "./ocrMapping";
+import {
+  mapOcrLinesToDetections,
+  mergeMappedDetections,
+  padBox,
+} from "./ocrMapping";
 import { verifyExportedPixels, isDarkImage } from "./redaction";
 
 describe("padBox", () => {
@@ -95,5 +99,37 @@ describe("isDarkImage", () => {
     const light = new Uint8ClampedArray(100 * 4);
     light.fill(250);
     expect(isDarkImage(light)).toBe(false);
+  });
+});
+
+describe("mergeMappedDetections", () => {
+  it("replaces a shorter overlapping partial match with a longer same-kind match", () => {
+    const p1 = mapOcrLinesToDetections(
+      [
+        {
+          words: [
+            { text: "dev.", bbox: { x0: 10, y0: 10, x1: 40, y1: 25 } },
+            { text: "test@ibl", bbox: { x0: 44, y0: 10, x1: 110, y1: 25 } },
+          ],
+        },
+      ],
+      300,
+      100
+    ).detections;
+    const p2 = mapOcrLinesToDetections(
+      [
+        {
+          words: [
+            { text: "dev.test@ibl", bbox: { x0: 10, y0: 10, x1: 110, y1: 25 } },
+          ],
+        },
+      ],
+      300,
+      100
+    ).detections;
+
+    const merged = mergeMappedDetections(p1, p2);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].value).toBe("dev.test@ibl");
   });
 });

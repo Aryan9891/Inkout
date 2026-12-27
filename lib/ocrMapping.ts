@@ -61,6 +61,66 @@ export function padBox(
   };
 }
 
+export function scaleOcrLines(lines: OcrLine[], scale: number): OcrLine[] {
+  if (scale === 1) return lines;
+  return lines.map((line) => ({
+    words: line.words.map((w) => ({
+      text: w.text,
+      bbox: {
+        x0: w.bbox.x0 / scale,
+        y0: w.bbox.y0 / scale,
+        x1: w.bbox.x1 / scale,
+        y1: w.bbox.y1 / scale,
+      },
+    })),
+  }));
+}
+
+function rectsOverlap(a: Rect, b: Rect): boolean {
+  const xOverlap = Math.max(
+    0,
+    Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+  );
+  const yOverlap = Math.max(
+    0,
+    Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+  );
+  const inter = xOverlap * yOverlap;
+  if (inter === 0) return false;
+  const minArea = Math.min(a.width * a.height, b.width * b.height);
+  return inter / Math.max(1, minArea) > 0.35;
+}
+
+/**
+ * Merges detections from a primary OCR pass and a secondary pass,
+ * avoiding duplicates when bounding boxes overlap or values match.
+ */
+export function mergeMappedDetections(
+  primary: MappedDetection[],
+  secondary: MappedDetection[]
+): MappedDetection[] {
+  const merged = [...primary];
+  for (const cand of secondary) {
+    const normCand = cand.value.replace(/[\s-]/g, "").toLowerCase();
+    const matchIdx = merged.findIndex(
+      (existing) =>
+        rectsOverlap(existing.rect, cand.rect) ||
+        (existing.kind === cand.kind &&
+          existing.value.replace(/[\s-]/g, "").toLowerCase() === normCand)
+    );
+    if (matchIdx === -1) {
+      merged.push({ ...cand, id: `${cand.id}-p2` });
+    } else if (
+      merged[matchIdx].kind === cand.kind &&
+      cand.value.length > merged[matchIdx].value.length
+    ) {
+      // Prefer the longer match (e.g. "dev.test@ibl" over partial "test@ibl")
+      merged[matchIdx] = { ...cand, id: `${cand.id}-p2` };
+    }
+  }
+  return merged;
+}
+
 /**
  * Reconstructs line text with exact character offsets for each OCR word,
  * runs deterministic detectors, and maps each detection to a padded Rect.

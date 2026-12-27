@@ -55,6 +55,44 @@ export function prepareCanvasForOcr(
 }
 
 /**
+ * Second OCR pass preprocessor: enlarges by `scale` (default 2x),
+ * inverts if dark-mode, converts to grayscale, and stretches contrast.
+ */
+export function prepareHighContrastCanvasForOcr(
+  image: HTMLImageElement,
+  scale = 2
+): HTMLCanvasElement {
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not create 2D canvas context");
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, 0, 0, width, height);
+
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const d = imgData.data;
+  const dark = isDarkImage(d);
+
+  for (let i = 0; i < d.length; i += 4) {
+    let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    if (dark) lum = 255 - lum;
+    // Contrast stretch: crush <55 to 0, >205 to 255
+    const stretched = Math.max(0, Math.min(255, ((lum - 55) * 255) / 150));
+    d[i] = stretched;
+    d[i + 1] = stretched;
+    d[i + 2] = stretched;
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  return canvas;
+}
+
+/**
  * Verifies that every pixel inside every selected redaction box
  * in the exported PNG's RGBA buffer is solid black (0, 0, 0, 255).
  */
