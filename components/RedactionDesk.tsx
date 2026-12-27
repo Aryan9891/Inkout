@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 import { createWorker, type Worker } from "tesseract.js";
-import { detectSensitiveText, type Detection } from "@/lib/detectors";
+import { detectSensitiveText } from "@/lib/detectors";
 import {
   mapOcrLinesToDetections,
   type MappedDetection,
@@ -31,7 +31,7 @@ interface ManualBox {
 
 interface BreakTestResult {
   pixelCheck: PixelVerificationResult;
-  ocrDetections: Detection[];
+  ocrDetections: MappedDetection[];
   ocrWordCount: number;
   rawText: string;
   exportedUrl: string;
@@ -351,14 +351,14 @@ export default function RedactionDesk() {
     setDraftRect(null);
   };
 
-  const handleExportAndBreakTest = async () => {
+  const runExportAndBreakTest = async (boxesToApply: Rect[]) => {
     if (!imgRef.current || !naturalSize) return;
     setIsExporting(true);
     setErrorMsg(null);
     try {
       const { blob, imageData, width, height } = await exportFlattenedPng(
         imgRef.current,
-        activeBoxes
+        boxesToApply
       );
 
       // 1. Trigger download of flattened PNG
@@ -381,14 +381,15 @@ export default function RedactionDesk() {
         imageData.data,
         width,
         height,
-        activeBoxes
+        boxesToApply
       );
 
       const worker = await getWorker();
       const recheck = await worker.recognize(exportedUrl, {}, { blocks: true });
       const lines = extractLinesFromData(recheck.data);
-      const recheckText = recheck.data.text || "";
-      const ocrDetections = detectSensitiveText(recheckText);
+      const mapped = mapOcrLinesToDetections(lines, width, height);
+      const recheckText = mapped.fullText || recheck.data.text || "";
+      const ocrDetections = mapped.detections;
       const ocrWordCount = lines.reduce((acc, l) => acc + l.words.length, 0);
 
       setBreakResult({
@@ -405,6 +406,24 @@ export default function RedactionDesk() {
     } finally {
       setIsExporting(false);
     }
+  };
+
+  const handleExportAndBreakTest = () => runExportAndBreakTest(activeBoxes);
+
+  const handleCoverRemaining = async () => {
+    if (!breakResult || breakResult.ocrDetections.length === 0) return;
+    const newBoxes: ManualBox[] = breakResult.ocrDetections.map((d, i) => ({
+      id: `cover-${Date.now()}-${i}`,
+      rect: d.rect,
+      selected: true,
+    }));
+    const updatedManual = [...manualBoxes, ...newBoxes];
+    setManualBoxes(updatedManual);
+    const updatedActive = [
+      ...detections.filter((d) => d.selected).map((d) => d.rect),
+      ...updatedManual.filter((b) => b.selected).map((b) => b.rect),
+    ];
+    await runExportAndBreakTest(updatedActive);
   };
 
   return (
@@ -451,6 +470,10 @@ export default function RedactionDesk() {
             >
               {isExporting ? "Exporting & checking..." : "Export PNG"}
             </button>
+            <span className="text-xs text-[#555555] max-w-[240px] leading-tight">
+              OCR can miss text. Look over the image and draw a box on anything
+              left.
+            </span>
           </div>
         </div>
       </header>
@@ -898,7 +921,7 @@ export default function RedactionDesk() {
                       exported PNG ({breakResult.ocrWordCount} OCR words read).
                     </p>
                   ) : (
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                       <p className="text-[#c83e2b] font-semibold">
                         Still readable in exported PNG (
                         {breakResult.ocrDetections.length}):
@@ -910,6 +933,14 @@ export default function RedactionDesk() {
                           </li>
                         ))}
                       </ul>
+                      <button
+                        type="button"
+                        disabled={isExporting}
+                        onClick={handleCoverRemaining}
+                        className="px-2.5 py-1 text-xs font-mono font-semibold bg-[#c83e2b] text-[#ffffff] hover:bg-[#a83222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] cursor-pointer disabled:opacity-40"
+                      >
+                        Cover these
+                      </button>
                     </div>
                   )}
                 </div>
