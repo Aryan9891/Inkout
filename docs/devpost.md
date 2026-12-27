@@ -6,8 +6,8 @@ Hide Aadhaar, PAN, phone, email, and UPI IDs in screenshots and ID photos right 
 ## What It Does
 Inkout is a browser-only redaction desk for screenshots and ID photos:
 1. Drop, paste (`Ctrl+V`), pick an image, or open a built-in fictional `SAMPLE` (no login).
-2. Run **Tesseract.js** OCR locally in a Web Worker. Your image is never uploaded (`0` POST requests verified in Chrome DevTools).
-3. Detect **Aadhaar** (with Verhoeff checksum), **PAN**, **Indian phone numbers**, **emails**, and **UPI IDs** using deterministic TypeScript code—no AI model.
+2. Run **Tesseract.js** OCR locally in a Web Worker (OCR uses Tesseract's neural network). Your image is never uploaded (`0` POST requests verified in Chrome DevTools).
+3. Detect **Aadhaar** (with Verhoeff checksum), **PAN**, **Indian phone numbers**, **emails**, and **UPI IDs** using plain rules in TypeScript—not a language model.
 4. Toggle any finding on/off, or draw manual black boxes by mouse, touch, or keyboard.
 5. Export a **flattened PNG** (solid `#000000` pixels, no layers, no EXIF/metadata).
 6. Run **"Try to break it"**: verifies 100% of pixels in every selected box are solid black and re-runs OCR + detectors on the exported PNG. If anything is still readable, click **Cover these** to cover it, re-export, and re-check.

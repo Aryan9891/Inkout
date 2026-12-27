@@ -14,15 +14,15 @@ People share screenshots of payment receipts, chat messages, and ID photos witho
 ## How It Works
 
 1. **Open an image locally** — Drag and drop, paste (`Ctrl+V`), pick a file, or open one of the built-in fictional `SAMPLE` images (no login required).
-2. **Two-pass browser OCR** — [Tesseract.js](https://github.com/naptha/tesseract.js) runs in a Web Worker inside your browser. Only the English language data is fetched from jsDelivr CDN; your image never leaves your device (verified in Chrome DevTools: `0` POST requests, `0` image uploads).
+2. **Two-pass browser OCR** — [Tesseract.js](https://github.com/naptha/tesseract.js) runs in a Web Worker inside your browser using Tesseract's neural network (LSTM). Only the English language data is fetched from jsDelivr CDN; your image never leaves your device (verified in Chrome DevTools: `0` POST requests, `0` image uploads).
    - **Pass 1:** Standard scan (auto-inverts dark-mode images so Tesseract sees dark text on light paper).
    - **Pass 2:** Enlarged (`2x`), high-contrast grayscale scan merged with Pass 1 (preferring longer matches when Pass 1 splits a token).
-3. **Pure-code detectors** — Deterministic TypeScript regex + checksum code (no AI model) finds sensitive values and maps them back to padded bounding boxes.
+3. **Plain-rule detectors** — Deterministic TypeScript regex and checksum rules (not a language model) find sensitive values and map them back to padded bounding boxes.
 4. **Review & draw by hand** — Toggle any detected item on or off, or draw manual black boxes by mouse, touch, or keyboard (`+ Box (keyboard)` + nudge/resize controls).
 5. **Export flattened PNG** — Paints solid `#000000` pixels onto a fresh HTML5 `<canvas>` and exports a flattened PNG with no layers and no EXIF/metadata.
 6. **"Try to break it"** — Verifies 100% of pixels inside every selected box are solid black `(0, 0, 0, 255)`, then re-runs Tesseract.js + all detectors on the exported PNG. If anything is still readable, a **Cover these** button adds boxes for those findings, re-exports, and re-checks.
 
-## Detectors (Pure Code, No AI)
+## Detectors (Plain Rules, Not a Language Model)
 
 - **Aadhaar:** 12-digit numbers (spaces, hyphens, or unspaced) validated with the **Verhoeff checksum**. If a 12-digit number fails Verhoeff (or starts with `0`/`1`), it is still flagged as **`possible Aadhaar, check it`** and selected for redaction by default in case OCR misread a digit.
 - **PAN:** `ABCDE1234F` (`[A-Z]{5}\d{4}[A-Z]`).

@@ -8,7 +8,7 @@
 ### [0:00 – 0:20] Hook + Core Redaction in 20 Seconds
 **On screen:** Open https://inkout-inky.vercel.app. Show the top privacy line (*"Your image is not uploaded"*). Click **Sample: Clean ID**. Watch the black ink bars roll across Aadhaar, PAN, phone, email, and UPI ID. Click **Export PNG**.
 > **Voiceover:**  
-> "People share screenshots and ID photos every day without hiding private details—and uploading them to a random website defeats the point. This is **Inkout**. Everything runs in your browser; your image is never uploaded. I open a fictional sample, Tesseract.js reads the text locally, pure code—no AI—checks for Aadhaar with Verhoeff, PAN, phone, email, and UPI, and rolls solid black bars over them. One click exports a flattened PNG with no layers or metadata."
+> "People share screenshots and ID photos every day without hiding private details—and uploading them to a random website defeats the point. This is **Inkout**. Everything runs in your browser; your image is never uploaded. I open a fictional sample—Tesseract reads the text in your browser, then plain rules, not a language model, look for Aadhaar, PAN, phone, email and UPI details, and black bars roll over them. One click exports a flattened PNG with no layers or metadata."
 
 ### [0:20 – 0:50] "Try to break it" + "Cover these"
 **On screen:** Show the **Try to break it** panel after Export PNG (`5 boxes, 30,829 pixels: 100% solid black`, `0 OCR matches remaining`). Then uncheck **PAN**, click **Export PNG** again. **Try to break it** flags `Still readable in exported PNG: PAN: ABCDE1234F` and shows **Cover these**. Click **Cover these** and show it re-export and pass (`0` remaining).
