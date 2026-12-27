@@ -63,10 +63,6 @@ npm run build    # Production build
 | `dark-b.png` (13pt Arial, muted `#9ca3af`) | 156ms | +319ms | 3/3 | **3/3** |
 | `dark-c.png` (11pt Consolas 13px) | 169ms | +260ms | 2 full + 1 partial (`test@ibl`, left `dev.` visible) | **3/3** (`dev.test@ibl` full match) |
 
-### Friend Testing
-> **[Reserved for tomorrow morning's friend testing — 28 Dec 2026]**  
-> *Space left intentionally blank. Real feedback, bugs found, and fixes will be added after testing.*
-
 ## Limits
 
 - **Inkout never claims an image is "safe."**

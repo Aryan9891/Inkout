@@ -25,10 +25,6 @@ Real testing shaped the build at every step:
 3. **One-click "Cover these" + upfront export warning:** Because "Try to break it" caught a real miss, we added a **Cover these** button to box, re-export, and re-check remaining findings, plus a permanent reminder next to Export PNG: *"OCR can miss text. Look over the image and draw a box on anything left."*
 4. **Second OCR pass (2x enlarged, high-contrast) benchmark:** Tested Pass 1 vs Pass 1 + Pass 2 across 4 dark-mode images (`sample-dark.png` + 3 new dark-mode images). Pass 2 fixed the missed phone on `sample-dark.png` (`+591ms`) and fixed a split UPI ID on `dark-c.png` (`dev. test@ibl` → `dev.test@ibl`, `+260ms`), leading us to update `mergeMappedDetections` to prefer longer same-kind matches.
 
-## Friend Testing (28 Dec 2026)
-> **[Reserved for tomorrow morning's friend testing]**  
-> *Space left intentionally blank. Real tester feedback and fixes will be added after testing.*
-
 ## Limits
 - **Inkout never claims an image is "safe."**
 - OCR can miss small, tilted, blurry, low-contrast, stylized, or handwritten text.
