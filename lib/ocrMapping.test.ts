@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapOcrLinesToDetections, padBox } from "./ocrMapping";
-import { verifyExportedPixels } from "./redaction";
+import { verifyExportedPixels, isDarkImage } from "./redaction";
 
 describe("padBox", () => {
   it("pads bounding boxes beyond word edges and clamps to image bounds", () => {
@@ -78,5 +78,22 @@ describe("verifyExportedPixels", () => {
     ]);
     expect(fail.allBoxesSolidBlack).toBe(false);
     expect(fail.nonBlackPixels).toBe(1);
+  });
+});
+
+describe("isDarkImage", () => {
+  it("detects dark-mode vs light-mode pixel buffers", () => {
+    const dark = new Uint8ClampedArray(100 * 4);
+    for (let i = 0; i < dark.length; i += 4) {
+      dark[i] = 20;
+      dark[i + 1] = 20;
+      dark[i + 2] = 22;
+      dark[i + 3] = 255;
+    }
+    expect(isDarkImage(dark)).toBe(true);
+
+    const light = new Uint8ClampedArray(100 * 4);
+    light.fill(250);
+    expect(isDarkImage(light)).toBe(false);
   });
 });

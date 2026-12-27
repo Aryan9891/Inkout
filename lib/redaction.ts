@@ -8,6 +8,53 @@ export interface PixelVerificationResult {
 }
 
 /**
+ * Computes average luminance (sampling every 16th pixel for speed)
+ * to detect dark-mode screenshots where Tesseract OCR performs poorly.
+ */
+export function isDarkImage(rgba: Uint8ClampedArray): boolean {
+  if (rgba.length < 4) return false;
+  let sum = 0;
+  let count = 0;
+  for (let i = 0; i < rgba.length; i += 64) {
+    const lum = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2];
+    sum += lum;
+    count++;
+  }
+  return count > 0 && sum / count < 110;
+}
+
+/**
+ * Returns an offscreen canvas for OCR. If the image is predominantly dark,
+ * inverts colors so Tesseract sees dark text on light paper (1:1 coordinates).
+ */
+export function prepareCanvasForOcr(
+  image: HTMLImageElement
+): { canvas: HTMLCanvasElement; inverted: boolean } {
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not create 2D canvas context");
+
+  ctx.drawImage(image, 0, 0, width, height);
+  const imgData = ctx.getImageData(0, 0, width, height);
+  if (!isDarkImage(imgData.data)) {
+    return { canvas, inverted: false };
+  }
+
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = 255 - d[i];
+    d[i + 1] = 255 - d[i + 1];
+    d[i + 2] = 255 - d[i + 2];
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return { canvas, inverted: true };
+}
+
+/**
  * Verifies that every pixel inside every selected redaction box
  * in the exported PNG's RGBA buffer is solid black (0, 0, 0, 255).
  */

@@ -17,6 +17,7 @@ import {
 } from "@/lib/ocrMapping";
 import {
   exportFlattenedPng,
+  prepareCanvasForOcr,
   verifyExportedPixels,
   type PixelVerificationResult,
 } from "@/lib/redaction";
@@ -133,7 +134,10 @@ export default function RedactionDesk() {
       try {
         const worker = await getWorker();
         setOcrStatus("Reading text in browser...");
-        const result = await worker.recognize(src, {}, { blocks: true });
+        const ocrInput = imgRef.current
+          ? prepareCanvasForOcr(imgRef.current).canvas
+          : src;
+        const result = await worker.recognize(ocrInput, {}, { blocks: true });
         const lines = extractLinesFromData(result.data);
         const mapped = mapOcrLinesToDetections(lines, w, h);
         setRawOcrText(mapped.fullText || result.data.text || "");
